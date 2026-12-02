@@ -144,7 +144,10 @@ a demonstração com os perfis de líder e coordenação só aparece no desenvol
     tabela dos ministérios (líderes, pessoas, preenchimento) e quem precisa de ajuste (sem ministério ou função)
   - **Agenda da igreja**: o mês em calendário; clique no evento para abrir a escala de cada ministério, editar
     ou cancelar aquele dia; novo evento especial
-  - **Cultos da semana**: a agenda fixa, um dia por coluna; criar e editar
+  - **Cultos da semana**: a agenda fixa, um dia por coluna; criar e editar. Cada culto tem a chave **Ativo / Pausado**
+    (também em Configurações › Cultos e encontros na agenda e no app, em Perfil › Cultos da semana): pausado sai da
+    agenda da igreja para todo mundo e não gera escala, mas fica guardado para ativar de novo. As próximas datas
+    comuns saem (inclusive as ajustadas à mão; eventos especiais continuam); se já tem gente escalada, pede confirmação
   - **Pessoas**: todos os cadastros com busca e filtros (líderes, sem PIN, pelo formulário, sem função);
     cadastrar e editar lado a lado (dados, ministérios, funções, liderança, coordenação), redefinir PIN, remover
     e baixar a planilha

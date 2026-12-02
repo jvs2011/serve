@@ -13,6 +13,7 @@ import { WeeklyForm } from '../screens/Weekly'
 import { Avatar, MinistryBadge } from '../components/ui'
 import { Fill, Modal, Popover, ddmm, evLabel } from './common'
 import { PersonEditor } from './PeopleView'
+import { useWeeklyActive } from '../components/WeeklyActive'
 import type { Section } from './Panel'
 import type { ChurchEvent, Member, WeeklySlot } from '../data/types'
 
@@ -252,19 +253,7 @@ export function WeeklyView() {
           return (
             <div key={day} className="pn-week-col">
               <h3>{EVERY_WEEKDAY[day]}</h3>
-              {slots.map((s) => (
-                <button key={s.id} className="pn-week-slot" onClick={() => setEditing(s)}>
-                  <span className="pn-week-time">{s.time}{s.endTime ? `–${s.endTime}` : ''}</span>
-                  <strong>{s.title}</strong>
-                  <span className="muted small">{frequencyLabel(s)}{s.place ? ` · ${s.place}` : ''}</span>
-                  <span className="pn-week-mins">
-                    {s.ministryIds.length === 0 ? <span className="muted small">Sem escala</span> : s.ministryIds.map((id) => {
-                      const m = data.ministries.find((x) => x.id === id)
-                      return m ? <span key={id} title={m.name}><MinistryBadge ministry={m} size={20} /></span> : null
-                    })}
-                  </span>
-                </button>
-              ))}
+              {slots.map((s) => <WeekSlotCard key={s.id} slot={s} onEdit={() => setEditing(s)} />)}
               {slots.length === 0 && <span className="muted small pn-week-empty">—</span>}
             </div>
           )
@@ -344,6 +333,7 @@ export function SettingsView() {
           </button>
         </section>
       </div>
+      <AgendaSlotsCard />
       <section className="pn-card pn-card-flush">
         <div className="pn-card-head pn-pad"><h2>Formulários de cadastro</h2><span className="muted small">mande o link no grupo de WhatsApp do ministério</span></div>
         <table className="pn-table">
@@ -368,5 +358,72 @@ export function SettingsView() {
         </table>
       </section>
     </div>
+  )
+}
+
+/** Cartão de um culto fixo no quadro da semana: clique para editar; a chave pausa ou ativa na agenda */
+function WeekSlotCard({ slot: s, onEdit }: { slot: WeeklySlot; onEdit: () => void }) {
+  const { data } = useStore()
+  const { toggle, confirm } = useWeeklyActive(s)
+  return (
+    <div className={`pn-week-slot${s.paused ? ' paused' : ''}`}>
+      <button className="pn-week-main" onClick={onEdit}>
+        <span className="pn-week-time">{s.time}{s.endTime ? `–${s.endTime}` : ''}</span>
+        <strong>{s.title}</strong>
+        <span className="muted small">{frequencyLabel(s)}{s.place ? ` · ${s.place}` : ''}</span>
+        <span className="pn-week-mins">
+          {s.ministryIds.length === 0 ? <span className="muted small">Sem escala</span> : s.ministryIds.map((id) => {
+            const m = data.ministries.find((x) => x.id === id)
+            return m ? <span key={id} title={m.name}><MinistryBadge ministry={m} size={20} /></span> : null
+          })}
+        </span>
+      </button>
+      <div className="pn-week-foot">{toggle}</div>
+      {confirm}
+    </div>
+  )
+}
+
+/** Configurações: quais cultos e encontros fixos aparecem na agenda da igreja (ativos) e quais estão pausados */
+function AgendaSlotsCard() {
+  const { data } = useStore()
+  const weekly = [...(data.weekly ?? DEFAULT_WEEKLY)].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time) || a.title.localeCompare(b.title))
+  const paused = weekly.filter((s) => s.paused).length
+  return (
+    <section className="pn-card pn-agenda-slots">
+      <div className="pn-card-head">
+        <h2>Cultos e encontros na agenda</h2>
+        <span className={`pill ${paused ? 'pill-pending' : 'pill-confirmed'}`}>{weekly.length - paused} ativos{paused ? ` · ${paused} pausados` : ''}</span>
+      </div>
+      <p className="muted small pn-card-sub">
+        Desligue o que não está acontecendo por enquanto: sai da agenda da igreja para todo mundo e não gera escala. As configurações
+        ficam guardadas; é só ligar de novo para voltar. Para mudar dia, horário ou ministérios, use Cultos da semana.
+      </p>
+      <ul className="pn-slot-list">
+        {weekly.map((s) => <SlotToggleRow key={s.id} slot={s} />)}
+      </ul>
+    </section>
+  )
+}
+
+function SlotToggleRow({ slot: s }: { slot: WeeklySlot }) {
+  const { data } = useStore()
+  const { toggle, confirm } = useWeeklyActive(s)
+  return (
+    <li className={s.paused ? 'paused' : ''}>
+      <div className="pn-slot-row">
+        <span className="pn-slot-day">{EVERY_WEEKDAY[s.day]}</span>
+        <span className="pn-week-time">{s.time}</span>
+        <span className="grow"><strong>{s.title}</strong><span className="muted small"> · {frequencyLabel(s)}{s.place ? ` · ${s.place}` : ''}</span></span>
+        <span className="pn-week-mins">
+          {s.ministryIds.map((id) => {
+            const m = data.ministries.find((x) => x.id === id)
+            return m ? <span key={id} title={m.name}><MinistryBadge ministry={m} size={18} /></span> : null
+          })}
+        </span>
+        {toggle}
+      </div>
+      {confirm}
+    </li>
   )
 }

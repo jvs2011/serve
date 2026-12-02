@@ -59,7 +59,7 @@ export function weeklyEvents(weekly: WeeklySlot[], fromDate: string, toDate: str
   const out: ChurchEvent[] = []
   for (let d = fromISO(fromDate); toISO(d) <= toDate; d = addDays(d, 1)) {
     for (const s of weekly) {
-      if (!slotOn(s, d)) continue
+      if (s.paused || !slotOn(s, d)) continue
       const iso = toISO(d)
       out.push({
         id: eventId(iso, s.time, s.title), slotId: s.id, title: s.title, date: iso, time: s.time,
@@ -142,8 +142,11 @@ export function applyWeekly(d: AppData, today: string): WeeklyChange {
   }
 
   // eventos de cultos fixos que não acontecem mais nessa data (culto removido ou frequência mudou)
+  // culto pausado: as próximas datas saem da agenda, inclusive as ajustadas à mão
+  const paused = new Set(weekly.filter((s) => s.paused).map((s) => s.id))
   const stale = new Set(
-    d.events.filter((e) => e.slotId && e.date >= today && e.date <= until && !e.special && !e.edited && !genKeys.has(`${e.slotId}|${e.date}`)).map((e) => e.id),
+    d.events.filter((e) => e.slotId && e.date >= today && e.date <= until && !e.special
+      && (paused.has(e.slotId) || (!e.edited && !genKeys.has(`${e.slotId}|${e.date}`)))).map((e) => e.id),
   )
   if (stale.size) {
     dropAssignments((a) => stale.has(a.eventId))
@@ -161,7 +164,7 @@ export interface RecurringSlot { key: string; day: string; time: string; title: 
 export function recurringSlots(weekly: WeeklySlot[]): RecurringSlot[] {
   const groups = new Map<string, WeeklySlot[]>()
   for (const s of weekly) {
-    if (!s.ministryIds.length) continue
+    if (!s.ministryIds.length || s.paused) continue
     const key = `${s.day}-${s.time}`
     groups.set(key, [...(groups.get(key) ?? []), s])
   }

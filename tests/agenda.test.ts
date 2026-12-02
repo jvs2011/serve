@@ -136,3 +136,35 @@ describe('editar a agenda fixa', () => {
     expect(() => applyAction(d, { type: 'saveWeekly', slot }, 'm-lucas')).toThrow(/mesmo dia da semana/)
   })
 })
+
+describe('pausar um culto fixo na agenda', () => {
+  it('pausar tira as próximas datas (e as escalas delas), mantém o passado; ativar traz de volta', async () => {
+    const { createSeed } = await import('../src/data/seed')
+    const { applyAction } = await import('../src/data/actions')
+    const { recurringSlots } = await import('../src/data/agenda')
+    const { todayISO } = await import('../src/lib/dates')
+    const d = createSeed()
+    const today = todayISO()
+    const slot = d.weekly!.find((s) => d.events.some((e) => e.slotId === s.id && e.date >= today && d.assignments.some((a) => a.eventId === e.id))
+      && d.events.some((e) => e.slotId === s.id && e.date < today))!
+    const future = d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special).length
+    const past = d.events.filter((e) => e.slotId === slot.id && e.date < today).length
+    expect(() => applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: false }, 'm-rafaela')).toThrow(/permissão/)
+    const r = applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: false }, 'm-lucas')
+    expect(r.removed).toBe(future)
+    // datas comuns saem; evento especial que veio desse culto (ex.: celebração de Natal) continua
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special)).toHaveLength(0)
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date < today)).toHaveLength(past)
+    const ids = new Set(d.events.map((e) => e.id))
+    expect(d.assignments.every((a) => ids.has(a.eventId))).toBe(true)
+    // some também da lista de cultos fixos para marcar indisponibilidade
+    expect(recurringSlots(d.weekly!).some((g) => g.title.includes(slot.title) && g.key === `${slot.day}-${slot.time}` && d.weekly!.filter((s) => `${s.day}-${s.time}` === g.key && !s.paused).length === 0)).toBe(false)
+    // editar o culto pausado (salvar o formulário) não reativa
+    applyAction(d, { type: 'saveWeekly', slot: { ...slot, paused: true, place: 'Outro lugar' } }, 'm-lucas')
+    expect(d.weekly!.find((s) => s.id === slot.id)?.paused).toBe(true)
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special)).toHaveLength(0)
+    const back = applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: true }, 'm-lucas')
+    expect(back.created).toBeGreaterThan(0)
+    expect(d.events.some((e) => e.slotId === slot.id && e.date >= today)).toBe(true)
+  })
+})

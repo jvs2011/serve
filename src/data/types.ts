@@ -87,6 +87,8 @@ export interface WeeklySlot {
   months?: number[]
   /** A cada 15 dias: uma data em que acontece (YYYY-MM-DD) */
   biweekly?: string
+  /** pausado pela coordenação: sai da agenda da igreja (e das escalas) até ser ativado de novo */
+  paused?: boolean
 }
 
 export interface ChurchEvent {

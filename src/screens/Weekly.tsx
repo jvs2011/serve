@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarClock, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useNav } from '../nav'
 import { DEFAULT_WEEKLY, EVERY_WEEKDAY, MONTHS, WEEKDAYS, frequencyLabel, slotOn } from '../data/agenda'
@@ -7,6 +7,7 @@ import { addDays, fromISO, toISO, todayISO } from '../lib/dates'
 import { Empty, MinistryBadge, Sheet, TopBar } from '../components/ui'
 import type { ActionResult } from '../data/actions'
 import type { WeeklySlot } from '../data/types'
+import { useWeeklyActive } from '../components/WeeklyActive'
 
 /** Agenda fixa da semana (só a coordenação edita) */
 export function Weekly() {
@@ -25,29 +26,14 @@ export function Weekly() {
         right={<button className="icon-btn filled" onClick={() => setEditing('new')} aria-label="Novo culto fixo"><Plus size={20} /></button>} />
       <p className="muted small form-help">
         Os cultos e encontros que se repetem. Ao mudar aqui, os próximos eventos são atualizados e as escalas já feitas continuam.
-        Para mudar só um dia, abra o evento na agenda e toque em editar.
+        Para mudar só um dia, abra o evento na agenda e toque em editar. A chave ao lado tira o culto da agenda por um tempo (pausado) e traz de volta.
       </p>
       {weekly.length === 0 && <Empty icon={<CalendarClock />} title="Nenhum culto fixo" text="Toque em + para cadastrar o primeiro." />}
       {days.filter((d) => d.slots.length).map((d) => (
         <section key={d.day} className="section">
           <div className="section-head"><h3>{EVERY_WEEKDAY[d.day]}</h3></div>
           <div className="card list-card">
-            {d.slots.map((s) => (
-              <button key={s.id} className="weekly-row" onClick={() => setEditing(s)}>
-                <span className="weekly-time">{s.time}</span>
-                <div className="grow">
-                  <strong>{s.title}</strong>
-                  <span className="muted small">{frequencyLabel(s)}{s.place ? ` · ${s.place}` : ''}</span>
-                  <span className="weekly-mins">
-                    {s.ministryIds.length === 0 ? <span className="muted small">Sem escala</span> : s.ministryIds.map((id) => {
-                      const m = data.ministries.find((x) => x.id === id)
-                      return m ? <MinistryBadge key={id} ministry={m} size={22} /> : null
-                    })}
-                  </span>
-                </div>
-                <ChevronRight size={18} className="muted" />
-              </button>
-            ))}
+            {d.slots.map((s) => <WeeklyRow key={s.id} slot={s} onEdit={() => setEditing(s)} />)}
           </div>
         </section>
       ))}
@@ -57,6 +43,33 @@ export function Weekly() {
         {editing && <WeeklyForm key={editing === 'new' ? 'new' : editing.id} slot={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
       </Sheet>
     </div>
+  )
+}
+
+/** Uma linha da agenda fixa: toque para editar; a chave pausa ou ativa o culto na agenda da igreja */
+function WeeklyRow({ slot: s, onEdit }: { slot: WeeklySlot; onEdit: () => void }) {
+  const { data } = useStore()
+  const { toggle, confirm } = useWeeklyActive(s)
+  return (
+    <>
+      <div className={`weekly-row${s.paused ? ' paused' : ''}`}>
+        <button className="weekly-main" onClick={onEdit}>
+          <span className="weekly-time">{s.time}</span>
+          <div className="grow">
+            <strong>{s.title}{s.paused && <em className="best paused-tag">pausado</em>}</strong>
+            <span className="muted small">{frequencyLabel(s)}{s.place ? ` · ${s.place}` : ''}</span>
+            <span className="weekly-mins">
+              {s.ministryIds.length === 0 ? <span className="muted small">Sem escala</span> : s.ministryIds.map((id) => {
+                const m = data.ministries.find((x) => x.id === id)
+                return m ? <MinistryBadge key={id} ministry={m} size={22} /> : null
+              })}
+            </span>
+          </div>
+        </button>
+        {toggle}
+      </div>
+      {confirm}
+    </>
   )
 }
 
@@ -90,7 +103,7 @@ export function WeeklyForm({ slot, onDone }: { slot?: WeeklySlot; onDone: () => 
   const anchorOk = anchor && fromISO(anchor).getDay() === day ? anchor : ''
 
   const draft = (): WeeklySlot => ({
-    id: slot?.id ?? '', day, time, endTime: endTime || undefined, title, place, activity, responsible, ministryIds: mins,
+    id: slot?.id ?? '', day, time, endTime: endTime || undefined, title, place, activity, responsible, ministryIds: mins, paused: slot?.paused,
     weeks: freq === 'weeks' ? weeks : undefined, months: months.length ? months : undefined,
     biweekly: freq === 'biweekly' ? anchorOk || nextDates[0] : undefined,
   })

@@ -174,6 +174,7 @@ function makeActions(
     editEvent: (eventId: string, patch: EventPatch) => dispatchAsync({ type: 'editEvent', eventId, patch }),
     saveWeekly: (slot: WeeklySlot) => dispatchAsync({ type: 'saveWeekly', slot }),
     removeWeekly: (slotId: string) => dispatchAsync({ type: 'removeWeekly', slotId }),
+    setWeeklyActive: (slotId: string, active: boolean) => dispatchAsync({ type: 'setWeeklyActive', slotId, active }),
     sendSetlist: (eventId: string) => dispatchAsync({ type: 'sendSetlist', eventId }),
     deliverMaterial: (assignmentId: string, link: string) => dispatchAsync({ type: 'deliverMaterial', assignmentId, link }),
     removeTask: (taskId: string) => { dispatch({ type: 'removeTask', taskId }) },

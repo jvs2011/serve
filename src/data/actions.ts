@@ -106,6 +106,7 @@ export type Action =
   | { type: 'editEvent'; eventId: string; patch: EventPatch }
   | { type: 'saveWeekly'; slot: WeeklySlot }
   | { type: 'removeWeekly'; slotId: string }
+  | { type: 'setWeeklyActive'; slotId: string; active: boolean }
   | { type: 'sendSetlist'; eventId: string }
   | { type: 'deliverMaterial'; assignmentId: string; link: string }
   | { type: 'removeTask'; taskId: string }
@@ -473,6 +474,15 @@ export function applyAction(d: AppData, action: Action, actorId: string): Action
       const c = applyWeekly(d, todayISO())
       return { created: c.added, updated: c.updated, removed: c.removed }
     }
+    case 'setWeeklyActive': {
+      // pausar tira as próximas datas da agenda (e as escalas delas); ativar traz de volta
+      if (!isAdmin) throw deny()
+      const slot = d.weekly?.find((x) => x.id === action.slotId) ?? (() => { throw notFound() })()
+      if (action.active) delete slot.paused
+      else slot.paused = true
+      const c = applyWeekly(d, todayISO())
+      return { created: c.added, updated: c.updated, removed: c.removed }
+    }
     case 'removeWeekly': {
       if (!isAdmin) throw deny()
       if (!d.weekly?.some((x) => x.id === action.slotId)) throw notFound()
@@ -716,6 +726,7 @@ function cleanSlot(d: AppData, s: WeeklySlot): WeeklySlot {
   if (biweekly) slot.biweekly = biweekly
   else if (weeks.length && weeks.length < 5) slot.weeks = weeks
   if (months.length && months.length < 12) slot.months = months
+  if (s.paused) slot.paused = true
   return slot
 }
 

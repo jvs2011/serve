@@ -855,3 +855,17 @@ select:focus { border-color: var(--accent); }
 .signup-done .btn { color: #fff; text-decoration: none; }
 .demo-note .demo-exit { font-size: 13px; margin-left: auto; flex-shrink: 0; }
 .slot-empty.optional { border-color: var(--line); color: var(--muted); }
+
+/* chave genérica (liga/desliga) e a de "ativo na agenda" dos cultos fixos */
+input.switch { appearance: none; -webkit-appearance: none; width: 42px; height: 26px; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; padding: 0; border: 0; transition: background .15s; cursor: pointer; }
+input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .15s; }
+input.switch:checked { background: var(--ok); }
+input.switch:checked::after { transform: translateX(16px); }
+input.switch:disabled { opacity: .5; }
+input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.active-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+.active-confirm { background: var(--warn-soft); border-radius: 12px; padding: 12px; margin: 4px 0 10px; font-size: 13px; display: grid; gap: 10px; }
+.weekly-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; }
+.weekly-main .grow { display: grid; gap: 3px; min-width: 0; }
+.weekly-row.paused .weekly-main { opacity: .5; }
+.paused-tag { background: var(--surface-2) !important; color: var(--muted) !important; }
