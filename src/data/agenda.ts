@@ -54,13 +54,18 @@ export function slotOn(slot: WeeklySlot, d: Date): boolean {
   return !slot.weeks?.length || slot.weeks.includes(nth)
 }
 
+/** O culto fixo está pausado nesta data? (pausado de vez, ou a partir de `pausedFrom`) */
+export function pausedOn(s: WeeklySlot, iso: string): boolean {
+  return !!s.paused && (!s.pausedFrom || iso >= s.pausedFrom)
+}
+
 /** Eventos gerados pela agenda fixa entre duas datas (inclusivas) */
 export function weeklyEvents(weekly: WeeklySlot[], fromDate: string, toDate: string): ChurchEvent[] {
   const out: ChurchEvent[] = []
   for (let d = fromISO(fromDate); toISO(d) <= toDate; d = addDays(d, 1)) {
     for (const s of weekly) {
-      if (s.paused || !slotOn(s, d)) continue
       const iso = toISO(d)
+      if (!slotOn(s, d) || pausedOn(s, iso)) continue
       out.push({
         id: eventId(iso, s.time, s.title), slotId: s.id, title: s.title, date: iso, time: s.time,
         ministryIds: [...s.ministryIds], setlist: [], ...slotFields(s),
@@ -143,10 +148,12 @@ export function applyWeekly(d: AppData, today: string): WeeklyChange {
 
   // eventos de cultos fixos que não acontecem mais nessa data (culto removido ou frequência mudou)
   // culto pausado: as próximas datas saem da agenda, inclusive as ajustadas à mão
-  const paused = new Set(weekly.filter((s) => s.paused).map((s) => s.id))
+  // (menos as que a coordenação escolheu manter: antes de `pausedFrom`)
+  const slots = new Map(weekly.map((s) => [s.id, s]))
+  const pausedThen = (e: ChurchEvent) => { const s = slots.get(e.slotId!); return !!s && pausedOn(s, e.date) }
   const stale = new Set(
     d.events.filter((e) => e.slotId && e.date >= today && e.date <= until && !e.special
-      && (paused.has(e.slotId) || (!e.edited && !genKeys.has(`${e.slotId}|${e.date}`)))).map((e) => e.id),
+      && (pausedThen(e) || (!e.edited && !genKeys.has(`${e.slotId}|${e.date}`)))).map((e) => e.id),
   )
   if (stale.size) {
     dropAssignments((a) => stale.has(a.eventId))

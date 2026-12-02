@@ -167,4 +167,48 @@ describe('pausar um culto fixo na agenda', () => {
     expect(back.created).toBeGreaterThan(0)
     expect(d.events.some((e) => e.slotId === slot.id && e.date >= today)).toBe(true)
   })
+
+  it('"Não, manter esses": os próximos eventos que já estão na agenda ficam e o culto para depois deles', () => {
+    const d = createSeed()
+    const today = todayISO()
+    const slot = d.weekly!.find((s) => d.events.some((e) => e.slotId === s.id && e.date >= today && d.assignments.some((a) => a.eventId === e.id)))!
+    const upcoming = d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special)
+    const last = upcoming.map((e) => e.date).sort().pop()!
+    const assignments = d.assignments.length
+    const r = applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: false, keepUpcoming: true }, 'm-lucas')
+    expect(r.removed).toBe(0)
+    expect(d.assignments).toHaveLength(assignments)
+    const saved = d.weekly!.find((s) => s.id === slot.id)!
+    expect(saved.paused).toBe(true)
+    expect(saved.pausedFrom).toBe(toISO(addDays(fromISO(last), 1)))
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special)).toHaveLength(upcoming.length)
+    // a agenda avança (gera mais semanas) e o culto pausado não ganha datas novas
+    d.generatedUntil = toISO(addDays(fromISO(last), 60))
+    applyWeekly(d, today)
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date > last)).toHaveLength(0)
+    // salvar o formulário mantém a data da pausa
+    applyAction(d, { type: 'saveWeekly', slot: { ...saved, place: 'Outro lugar' } }, 'm-lucas')
+    expect(d.weekly!.find((s) => s.id === slot.id)?.pausedFrom).toBe(saved.pausedFrom)
+    expect(d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special)).toHaveLength(upcoming.length)
+    // "Tirar agora": pausar de novo sem manter tira as datas que ficaram
+    const again = applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: false }, 'm-lucas')
+    expect(again.removed).toBe(upcoming.length)
+    expect(d.weekly!.find((s) => s.id === slot.id)?.pausedFrom).toBeUndefined()
+    // ativar de novo volta tudo ao normal
+    applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: true }, 'm-lucas')
+    const on = d.weekly!.find((s) => s.id === slot.id)!
+    expect(on.paused).toBeUndefined()
+    expect(on.pausedFrom).toBeUndefined()
+    expect(d.events.some((e) => e.slotId === slot.id && e.date > last)).toBe(true)
+  })
+
+  it('manter sem nenhum evento próximo é o mesmo que pausar desde já', () => {
+    const d = createSeed()
+    const today = todayISO()
+    const slot = d.weekly!.find((s) => s.id === 'sab-dna')!
+    d.events = d.events.filter((e) => !(e.slotId === slot.id && e.date >= today))
+    applyAction(d, { type: 'setWeeklyActive', slotId: slot.id, active: false, keepUpcoming: true }, 'm-lucas')
+    expect(d.weekly!.find((s) => s.id === slot.id)?.pausedFrom).toBeUndefined()
+    expect(weeklyEvents(d.weekly!, today, toISO(addDays(fromISO(today), 30))).some((e) => e.slotId === slot.id)).toBe(false)
+  })
 })

@@ -7,7 +7,7 @@ import type { AppData, AssignmentStatus, ChurchEvent, Member, Song, WeeklySlot }
 import { applyWeekly } from './agenda.js'
 import { deliveryLabel } from '../lib/delivery.js'
 import { isRequestKind, REQUEST_KINDS } from '../lib/requests.js'
-import { todayISO } from '../lib/dates.js'
+import { addDays, fromISO, toISO, todayISO } from '../lib/dates.js'
 import { autoFill, canEditSetlist, canManage, groupAssignments, isOff, uid } from '../lib/schedule.js'
 import { sessionRole, TEAM_SESSIONS } from './sessions.js'
 import { LEADER_ROLES } from './seed.js'
@@ -106,7 +106,7 @@ export type Action =
   | { type: 'editEvent'; eventId: string; patch: EventPatch }
   | { type: 'saveWeekly'; slot: WeeklySlot }
   | { type: 'removeWeekly'; slotId: string }
-  | { type: 'setWeeklyActive'; slotId: string; active: boolean }
+  | { type: 'setWeeklyActive'; slotId: string; active: boolean; keepUpcoming?: boolean }
   | { type: 'sendSetlist'; eventId: string }
   | { type: 'deliverMaterial'; assignmentId: string; link: string }
   | { type: 'removeTask'; taskId: string }
@@ -475,12 +475,21 @@ export function applyAction(d: AppData, action: Action, actorId: string): Action
       return { created: c.added, updated: c.updated, removed: c.removed }
     }
     case 'setWeeklyActive': {
-      // pausar tira as próximas datas da agenda (e as escalas delas); ativar traz de volta
+      // pausar tira as próximas datas da agenda (e as escalas delas); ativar traz de volta.
+      // keepUpcoming: os próximos eventos que já estão na agenda ficam; o culto só para de gerar datas depois deles
       if (!isAdmin) throw deny()
       const slot = d.weekly?.find((x) => x.id === action.slotId) ?? (() => { throw notFound() })()
+      const today = todayISO()
+      delete slot.pausedFrom
       if (action.active) delete slot.paused
-      else slot.paused = true
-      const c = applyWeekly(d, todayISO())
+      else {
+        slot.paused = true
+        const last = action.keepUpcoming === true
+          ? d.events.filter((e) => e.slotId === slot.id && e.date >= today && !e.special).map((e) => e.date).sort().pop()
+          : undefined
+        if (last) slot.pausedFrom = toISO(addDays(fromISO(last), 1))
+      }
+      const c = applyWeekly(d, today)
       return { created: c.added, updated: c.updated, removed: c.removed }
     }
     case 'removeWeekly': {
@@ -726,7 +735,10 @@ function cleanSlot(d: AppData, s: WeeklySlot): WeeklySlot {
   if (biweekly) slot.biweekly = biweekly
   else if (weeks.length && weeks.length < 5) slot.weeks = weeks
   if (months.length && months.length < 12) slot.months = months
-  if (s.paused) slot.paused = true
+  if (s.paused) {
+    slot.paused = true
+    if (s.pausedFrom && /^\d{4}-\d{2}-\d{2}$/.test(s.pausedFrom)) slot.pausedFrom = s.pausedFrom
+  }
   return slot
 }
 

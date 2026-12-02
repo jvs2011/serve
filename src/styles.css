@@ -865,6 +865,12 @@ input.switch:disabled { opacity: .5; }
 input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .active-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; flex-shrink: 0; }
 .active-confirm { background: var(--warn-soft); border-radius: 12px; padding: 12px; margin: 4px 0 10px; font-size: 13px; display: grid; gap: 10px; }
+.active-confirm p { margin: 0; }
+.active-confirm .active-question { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.active-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.active-choices .btn { flex: 1 1 auto; height: auto; min-height: 34px; padding-block: 6px; text-align: center; }
+.active-kept { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; margin: 4px 0 10px; font-size: 12.5px; color: var(--muted); }
+.active-kept .link { font-size: 13px; flex-shrink: 0; }
 .weekly-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; }
 .weekly-main .grow { display: grid; gap: 3px; min-width: 0; }
 .weekly-row.paused .weekly-main { opacity: .5; }

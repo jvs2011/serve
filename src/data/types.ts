@@ -89,6 +89,11 @@ export interface WeeklySlot {
   biweekly?: string
   /** pausado pela coordenação: sai da agenda da igreja (e das escalas) até ser ativado de novo */
   paused?: boolean
+  /**
+   * Pausado só a partir desta data (YYYY-MM-DD): as datas antes dela, que já estavam na agenda
+   * quando a coordenação pausou, continuam (ela escolheu manter os próximos eventos). Vazio = pausado desde já.
+   */
+  pausedFrom?: string
 }
 
 export interface ChurchEvent {

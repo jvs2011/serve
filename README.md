@@ -146,8 +146,11 @@ a demonstração com os perfis de líder e coordenação só aparece no desenvol
     ou cancelar aquele dia; novo evento especial
   - **Cultos da semana**: a agenda fixa, um dia por coluna; criar e editar. Cada culto tem a chave **Ativo / Pausado**
     (também em Configurações › Cultos e encontros na agenda e no app, em Perfil › Cultos da semana): pausado sai da
-    agenda da igreja para todo mundo e não gera escala, mas fica guardado para ativar de novo. As próximas datas
-    comuns saem (inclusive as ajustadas à mão; eventos especiais continuam); se já tem gente escalada, pede confirmação
+    agenda da igreja para todo mundo e não gera escala, mas fica guardado para ativar de novo. Ao pausar, pergunta
+    **"Desativar também os próximos eventos iguais a esse?"**: *Sim* tira as próximas datas comuns já na agenda
+    (inclusive as ajustadas à mão; quem estava escalado é avisado); *Não* mantém essas datas e o culto só para de
+    entrar depois delas (`pausedFrom`), com o aviso "Pausado, mas N eventos continuam até dd/mm" e o botão
+    **Tirar agora**. Eventos especiais continuam de qualquer forma
   - **Pessoas**: todos os cadastros com busca e filtros (líderes, sem PIN, pelo formulário, sem função);
     cadastrar e editar lado a lado (dados, ministérios, funções, liderança, coordenação), redefinir PIN, remover
     e baixar a planilha

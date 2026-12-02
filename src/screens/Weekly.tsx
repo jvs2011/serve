@@ -103,7 +103,7 @@ export function WeeklyForm({ slot, onDone }: { slot?: WeeklySlot; onDone: () => 
   const anchorOk = anchor && fromISO(anchor).getDay() === day ? anchor : ''
 
   const draft = (): WeeklySlot => ({
-    id: slot?.id ?? '', day, time, endTime: endTime || undefined, title, place, activity, responsible, ministryIds: mins, paused: slot?.paused,
+    id: slot?.id ?? '', day, time, endTime: endTime || undefined, title, place, activity, responsible, ministryIds: mins, paused: slot?.paused, pausedFrom: slot?.pausedFrom,
     weeks: freq === 'weeks' ? weeks : undefined, months: months.length ? months : undefined,
     biweekly: freq === 'biweekly' ? anchorOk || nextDates[0] : undefined,
   })

@@ -380,6 +380,11 @@ body.panel-mode .sheet-grip { display: none; }
 .pn-week-slot.paused { background: transparent; border-style: dashed; }
 .pn-week-slot.paused .pn-week-main { opacity: .5; }
 .pn-week-foot { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 6px; }
+.pn-week-slot .active-confirm { font-size: 12px; padding: 10px; gap: 8px; margin: 0; }
+.pn-week-slot .active-confirm .active-question { font-size: 13px; }
+.pn-week-slot .active-choices { flex-direction: column; gap: 6px; }
+.pn-week-slot .active-choices .btn { font-size: 12.5px; padding-inline: 8px; }
+.pn-week-slot .active-kept { margin: 0; padding: 8px 10px; font-size: 12px; }
 .pn-agenda-slots { margin-bottom: 16px; }
 .pn-slot-list { list-style: none; margin: 0; padding: 0; }
 .pn-slot-list li { border-top: 1px solid var(--line); }
